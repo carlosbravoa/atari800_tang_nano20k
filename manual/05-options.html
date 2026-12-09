@@ -120,7 +120,7 @@
 <tr><th>Applies</th><td>On the next cold boot (power-on, Hard Reset, attaching an executable)</td></tr>
 <tr><th>ini key</th><td><code>fastdisk=1</code> / <code>fastdisk=0</code></td></tr>
 </table></div>
-<p><strong>ON</strong> lets the Atari's operating system read disk sectors without the serial transfer: about five times faster. A 30 KB executable that took 21 seconds from the cold boot runs after 4.5. It covers reads from <code>.atr</code>/<code>.xfd</code> images and <code>.xex</code> executables on D1: to D4:. Everything else goes over the serial port at the original speed, as before: writes, formatting, the printer, the modem and <code>H:</code>.</p>
+<p><strong>ON</strong> lets the Atari's operating system read disk sectors without the serial transfer: about five times faster (added in v3.5). A 30 KB executable that took 21 seconds from the cold boot runs after 4.5. It covers reads from <code>.atr</code>/<code>.xfd</code> images and <code>.xex</code> executables on D1: to D4:. Everything else goes over the serial port at the original speed, as before: writes, formatting, the printer, the modem and <code>H:</code>.</p>
 <p>Programs that bring their own disk routines (most copy-protected disks) or switch the operating system ROM off do not use it and load at the original speed. Fast reads make no loading sound; the on-screen disk indicator and the activity LED still show them. <strong>OFF</strong> takes the device out, and every disk access goes over the serial port, with its sound. Choose OFF if a program misbehaves with it on. How it works is in <a href="06-disks.html#fastdisk">Disks → Fast disk</a>.</p>
 
 <h2>Save changes and the "*" marker</h2>
