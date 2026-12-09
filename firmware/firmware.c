@@ -6,6 +6,7 @@
 #include "picorv32.h"
 #include "fatfs/ff.h"
 #include "firmware.h"
+#include "pbi_disk.h"     // the ROM of the PBI disk (fast sector reads, see pbi_poll)
 #include "xex_loader.h"   // 6502 binary-load boot loader image (virtual D1: disk)
 
 // Altirra 850 R: handler + relocator (as served by FujiNet). Too big to embed in
@@ -65,11 +66,20 @@ static inline void apply_input_options(void) {
     reg_virt_kbd_1 = (option_arrow_joystick ? 0x200 : 0x000);
 }
 
+// The PBI disk (OSD Options "Fast disk", atari.ini fastdisk=, default on): the OS's sector
+// reads without the serial transfer (pbi_poll). pbi_on follows the option only while the
+// core is held in reset (load_system_roms): the OS finds the device at its start and would
+// call into the math pack if the device went away under it.
+int option_fastdisk = 1;
+static uint8_t pbi_on, pbi_done;
+uint16_t pbi_count;
+
 // Push video options into the hardware config registers.
 static inline void apply_video_options(void) {
     reg_video_opts = (option_scanline_level & 0x3)  // 0x B4 [1:0] scanline level
                    | ((option_stereo & 1) << 2)     //      [2]   dual-POKEY stereo enable
-                   | ((option_kbd_layout & 1) << 3); //      [3]   keyboard: PC symbolic layout
+                   | ((option_kbd_layout & 1) << 3) //      [3]   keyboard: PC symbolic layout
+                   | (pbi_on << 4);                 //      [4]   the PBI disk present
     reg_h_offset   = option_h_offset & 0xFF;        // 0x B8 [7:0] horizontal position
 }
 
@@ -322,6 +332,9 @@ int load_option()  {
         if (strcmp(key, "modem") == 0) {
             option_modem = (atoi(value) != 0);
         }
+        if (strcmp(key, "fastdisk") == 0) {
+            option_fastdisk = (atoi(value) != 0);
+        }
         if (strcmp(key, "kbdlayout") == 0) {
             option_kbd_layout = (atoi(value) != 0);
         }
@@ -369,6 +382,9 @@ int save_option() {
 
     err |= (f_puts("modem=", &f) < 0);
     err |= (f_puts(option_modem ? "1\n" : "0\n", &f) < 0);
+
+    err |= (f_puts("fastdisk=", &f) < 0);
+    err |= (f_puts(option_fastdisk ? "1\n" : "0\n", &f) < 0);
 
     err |= (f_puts("kbdlayout=", &f) < 0);
     err |= (f_puts(option_kbd_layout ? "1\n" : "0\n", &f) < 0);
@@ -1405,7 +1421,17 @@ int load_system_roms(void) {
     sd_rw = 0;                               // ASH write gate closes on every cold boot
     // Force cold boot on next boot
     *(volatile uint8_t *)(0x00200000 + 0x0244) = 1; // COLDST = 1
-    
+
+    // The PBI disk's ROM (physical 0x1F2000, between BASIC and the OS) and its presence
+    {
+        volatile uint8_t *rom = (volatile uint8_t *)0x003F2000;
+        for (int i = 0; i < 0x800; i++)
+            rom[i] = i < (int)sizeof pbi_disk_img ? pbi_disk_img[i] : i >= PBI_P_DONE ? 0 : 0xFF;
+        pbi_done = 0;
+        pbi_on = option_fastdisk ? 1 : 0;
+        apply_video_options();
+    }
+
     // Load OS.ROM
     r = f_open(&f, "/ATARIXL.ROM", FA_READ);
     if (r != FR_OK) {
@@ -2553,8 +2579,56 @@ static void sio_poll_hwcapture(void) {
 //   cmd_count == 1..5: byte is part of a command frame (1=first, 5=checksum)
 //   cmd_count == 0:    data-phase byte (handled inside sio_process_command)
 // We reset if too much time passes without completing a frame (line glitch recovery).
+// The PBI disk (pbi_disk.s). Its ROM offers us every "read sector" and "status" the OS's
+// SIO is asked for on a disk drive by flipping the request bit ($D1FE, read here in
+// reg_video_opts bit 8) and waits for the same value in the ROM's P_DONE. The request
+// itself is the caller's DCB ($0300). We answer in the ROM, never in the Atari's RAM (the
+// 6502 copies the bytes to the caller's buffer, wherever PORTB has put it): P_RESULT 1 with
+// the bytes in P_BUF, or 0 = not ours, and the OS uses the serial port as if this device
+// were not there (no disk in that drive, a length that is not the sector's, a read error:
+// the serial path then reports it as it always did).
+static void pbi_poll(void) {
+    if (!pbi_on) return;
+    uint8_t req = (reg_video_opts >> 8) & 1;
+    if (req == pbi_done) return;
+    volatile uint8_t *dcb = (volatile uint8_t *)(0x00200000 + 0x0300);
+    volatile uint8_t *rom = (volatile uint8_t *)0x003F2000;
+    uint8_t cmd = dcb[2], res = 0;
+    int slot = (int)dcb[1] - 1;
+    int len = dcb[8] | (dcb[9] << 8);
+    uint16_t sector = dcb[10] | (dcb[11] << 8);
+    if (dcb[0] == 0x31 && slot >= 0 && slot < ATR_DRIVES
+        && (atr_mounted[slot] || (slot == 0 && xex_active))) {
+        uint8_t *buf = sio_sector_buf;
+        int n = 0;
+        if (cmd == 0x53) {
+            buf[0] = 0x10 | (atr_sector_size[slot] == 256 ? 0x20 : 0)
+                          | (atr_readonly[slot] ? 0x08 : 0);
+            buf[1] = 0xFF; buf[2] = 0xE0; buf[3] = 0x00;
+            n = 4;
+        } else if (cmd == 0x52) {
+            int sl = 128;
+            int r = (slot == 0 && xex_active) ? xex_read_sector(sector, buf, &sl)
+                                              : atr_read_sector(slot, sector, buf, &sl);
+            if (r == 0) n = sl;
+        }
+        if (n && n == len) {
+            for (int i = 0; i < n; i++) rom[PBI_P_BUF + i] = buf[i];
+            res = 1;
+            pbi_count++;
+            dbg_last_sio_cmd = cmd;
+            dbg_last_sio_sector = sector;
+            dbg_last_sio_status = 0;
+        }
+    }
+    rom[PBI_P_RESULT] = res;
+    pbi_done = req;
+    rom[PBI_P_DONE] = req;
+}
+
 void sio_poll(void) {
 #ifndef SIO_SW_FALLBACK
+    pbi_poll();
     sio_poll_hwcapture();
     return;
 #endif
@@ -2863,6 +2937,11 @@ void menu_options() {
         print(option_boot_ash ? "ASH" : "BASIC");
 
         cursor(2, 21);
+        print("Fast disk:");
+        cursor(16, 21);
+        print(option_fastdisk ? "ON" : "OFF");
+
+        cursor(2, 22);
         print(options_dirty ? "Save changes *" : "Save changes");
 
         delay(300);
@@ -2870,6 +2949,7 @@ void menu_options() {
         for (;;) {
             uart_keyboard_poll();
             sio_poll();   // Atari runs live behind the menu — keep disk I/O alive
+            bridge_poll();   // (as the other menus: atari.py key can drive this one too)
             { // H position: live left/right adjust on the selected item (Save to persist)
                 int jj1, jj2; joy_get(&jj1, &jj2);
                 // Left arrow moves the picture LEFT (bigger offset = pan source right).
@@ -2886,7 +2966,7 @@ void menu_options() {
                     option_ram_idx--; options_dirty = 1; draw_ram_line(); delay(180);
                 }
             }
-            if (joy_choice(12, 10, &choice) == 1) {
+            if (joy_choice(12, 11, &choice) == 1) {
                 // Every item applies its change LIVE (so you can see it) but does NOT write
                 // to SD — only "Save changes" persists. Leaving without saving keeps the
                 // changes for this session; they revert to the saved values on next boot.
@@ -2932,6 +3012,10 @@ void menu_options() {
                     options_dirty = 1;                    // takes effect on the next cold boot
                     break; // redraw UI
                 } else if (choice == 9) {
+                    option_fastdisk = !option_fastdisk;   // PBI disk on/off
+                    options_dirty = 1;                    // takes effect on the next cold boot
+                    break; // redraw UI
+                } else if (choice == 10) {
                     status("Saving options...");
                     if (save_option()) {
                         message("Cannot save options to SD", 1);
@@ -3298,7 +3382,7 @@ static void bridge_cmd_type(void) {
 static void bridge_cmd_status(void) {
     extern char _ebss[];
     uart_printf("ST u:%d bs:%d rom:%d x:%d m:%d%d%d%d c:%b s:%d st:%d e:%d cn:%d"
-                " hd:%d%d nt:%d,%d br:%d\n",
+                " hd:%d%d nt:%d,%d br:%d pbi:%d\n",
                 (int)time_millis(), bridge_boot_stage, bridge_rom_ok,
                 xex_active ? 1 : 0,
                 atr_mounted[0] ? 1 : 0, atr_mounted[1] ? 1 : 0,
@@ -3307,7 +3391,7 @@ static void bridge_cmd_status(void) {
                 (int)dbg_sio_err_count,
                 (*(volatile uint32_t *)_ebss != 0x53544B21u) ? 1 : 0,
                 hdd_open_f[0], hdd_open_f[1],
-                net_state_pc, net_avail(), boot_retries);
+                net_state_pc, net_avail(), boot_retries, (int)pbi_count);
 }
 
 // 0x09 PEEK addr16 len16 -> '+', raw bytes, sum16. Reads ATARI memory through

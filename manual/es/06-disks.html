@@ -68,6 +68,10 @@
 </ol>
 <p>La mayoría de los discos de DOS y de los juegos arrancables funcionan, y casi todos necesitan que BASIC no estorbe; por eso <strong>Boot to OS (No BASIC)</strong> es la forma normal de arrancar un disco: el firmware mantiene pulsada OPTION por ti durante el arranque. Usa <strong>7) Hard Reset</strong> (reinicio en frío) — o <strong>5) Boot to BASIC</strong> (arrancar en BASIC) — solo para los pocos discos que necesitan BASIC residente, como un disco de programas en BASIC. Mantener pulsada OPTION tú mismo durante un Hard Reset también funciona, pero es difícil acertar el momento.</p>
 
+<h2 id="fastdisk">Fast disk</h2>
+<p>Con <a href="05-options.html#fastdisk">Options → Fast disk</a> en ON (el valor por defecto), las lecturas de sectores no pasan por el puerto serie. El sistema operativo XL/XE ofrece cada petición de disco a los dispositivos de su bus paralelo antes de usar el puerto serie; la placa agrega un dispositivo de ese tipo, que atiende "leer un sector" y "estado" para una unidad que tiene una imagen y entrega el sector directamente. Un sector toma unos pocos milisegundos en vez de unos 90.</p>
+<p>El dispositivo rechaza todo lo demás, y el sistema operativo usa entonces el puerto serie exactamente como con la opción en OFF: escrituras, formateo, una unidad sin nada montado, un error de lectura. El software que no llama al sistema operativo para leer el disco nunca llega al dispositivo y carga a la velocidad original.</p>
+
 <h2>Escritura e imágenes de solo lectura</h2>
 <p>Las escrituras son confiables desde la v2.4: SAVE desde BASIC, guardar desde DOS, copiar archivos y formatear funcionan en las imágenes montadas, en todas las unidades. Unas pocas reglas mantienen tus datos a salvo:</p>
 <ul>

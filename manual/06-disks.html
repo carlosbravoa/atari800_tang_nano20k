@@ -68,6 +68,10 @@
 </ol>
 <p>Most DOS disks and bootable games work, and nearly all of them want BASIC out of the way, which is why <strong>Boot to OS (No BASIC)</strong> is the normal way to boot a disk: the firmware holds OPTION for you during the boot. Use <strong>7) Hard Reset</strong> (or <strong>5) Boot to BASIC</strong>) only for the few disks that need BASIC resident, such as a BASIC program disk. Holding OPTION yourself on a Hard Reset works too, but the timing is awkward.</p>
 
+<h2 id="fastdisk">Fast disk</h2>
+<p>With <a href="05-options.html#fastdisk">Options → Fast disk</a> ON (the default), sector reads do not go over the serial port. The XL/XE operating system offers every disk request to the devices on its parallel bus before it uses the serial port; the board adds one such device, which takes "read a sector" and "status" for a drive that holds an image and hands the sector over directly. A sector takes a few milliseconds instead of about 90.</p>
+<p>The device declines everything else, and the operating system then uses the serial port exactly as it does with the option OFF: writes, formatting, a drive with nothing mounted, a read error. Software that does not call the operating system for its disk reads never reaches the device and loads at the original speed.</p>
+
 <h2>Writing, and read-only images</h2>
 <p>Writes are reliable since v2.4: SAVE from BASIC, saving from DOS, copying files, and formatting all work on mounted images, on every drive. A few rules keep your data safe:</p>
 <ul>

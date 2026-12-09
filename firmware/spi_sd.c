@@ -63,6 +63,9 @@ void spi_writeblock(const uint8_t *ptr, int length) {
     }
 }
 
+#ifndef SD_FAST_CLKDIV
+#define SD_FAST_CLKDIV 1
+#endif
 #define CMD0_GO_IDLE_STATE              0
 #define CMD1_SEND_OP_COND               1
 #define CMD8_SEND_IF_COND               8
@@ -250,8 +253,10 @@ int sd_init() {
     }
 
     DEBUG("SD init complete. sdhc_card=%d, sd_version=%d\n", sdhc_card, sd_version);
-    // Set fast SPI clock (div=8 -> 1.34 MHz) for normal reads/writes
-    reg_spimaster_clkdiv = 8;
+    // The clock for normal reads and writes. Divider 1 (was 8): measured on the atari-816
+    // board, same SPI master and driver, a 32 KB read went from 197 ms to 56 ms, with
+    // checksums of 2.2 MB read and 1.7 MB written right.
+    reg_spimaster_clkdiv = SD_FAST_CLKDIV;
     return 0;
 }
 
@@ -281,7 +286,6 @@ void debug_print_buf(uint8_t *buf, int len) {
 
 int sd_readsector(uint32_t start_block, uint8_t *buffer, uint32_t sector_count) {
     uint8_t response;
-    int retries = 0;
 
     // DEBUG("sd_readsector: %d %d\n", start_block, sector_count);
     if (sector_count == 0)
@@ -295,13 +299,13 @@ int sd_readsector(uint32_t start_block, uint8_t *buffer, uint32_t sector_count) 
         }
 
         // Wait for start of block indicator
+        // (timed, not counted: a count shrinks with the SPI clock; the card may take 100 ms)
+        uint32_t t0 = time_millis();
         while(spi_receive() != CMD_START_OF_BLOCK) {
-            // Timeout
-            if(retries > 5000) {
+            if(time_millis() - t0 > 200) {
                 // DEBUG("sd_readsector: Timeout\n");
                 return 0;
             }
-            ++retries;
         }
 
         // Perform block read (512 bytes)

@@ -64,6 +64,10 @@ For a keyboard, the simplest is a **CH9350 USB-host board**: 5V, GND and its TX 
 - **Cartridges:** `.car` (52 mapper types, up to 4 MB — MegaCart 4 MB verified) and raw `.rom`
   2/4/8/16 KB. **Hard Reset power-cycles the cartridge** (multicart menus come back); F9 is the
   real RESET key and behaves like one
+- **Fast disk** (OSD option, on by default): the OS's sector reads skip the serial transfer through a
+  PBI device, about 5× faster (a 30 KB `.xex` runs 4.5 s after the cold boot instead of 21 s);
+  writes and software with its own disk routines use the serial port as before. `fastdisk=0` in
+  `atari.ini` turns it off.
 - **Boot: BASIC / ASH** (OSD option, v3.3): optionally make the [Atari Shell](https://github.com/carlosbravoa/atari800-atari-shell)
   cartridge (`/ASH.CAR`) the default cartridge, so power-on, Hard Reset and Detach land in the
   shell instead of BASIC; Boot to BASIC and any `.xex` boot step around it. Off by default.

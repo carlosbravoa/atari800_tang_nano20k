@@ -779,6 +779,11 @@ always @(posedge clk_core) begin stereo_s1 <= stereo_opt; stereo_core <= stereo_
 // firmware only changes it across a cold boot, so a plain 2-FF sync into clk_core
 // is safe (settles long before the core leaves reset). Default 3'b001 = 128 KB.
 wire [2:0]  ram_select_opt;
+// The PBI disk (firmware/pbi_disk.s, fast sector reads): enable from the firmware (changed
+// only while the core is held in reset), request bit to it.
+wire        pbi_en_opt, pbi_req_core;
+reg         pbi_en_s1 = 1'b0, pbi_en_core = 1'b0;
+always @(posedge clk_core) begin pbi_en_s1 <= pbi_en_opt; pbi_en_core <= pbi_en_s1; end
 reg  [2:0]  ram_sel_s1 = 3'b001, ram_select_core = 3'b001;
 always @(posedge clk_core) begin ram_sel_s1 <= ram_select_opt; ram_select_core <= ram_sel_s1; end
 
@@ -918,7 +923,9 @@ iosys_picorv32 #(
     .h_offset_out(h_offset),
     .stereo_out(stereo_opt),
     .kbd_pc_layout_out(kbd_pc_layout),
-    .ram_select_out(ram_select_opt)
+    .ram_select_out(ram_select_opt),
+    .pbi_en_out(pbi_en_opt),
+    .pbi_req(pbi_req_core)
 );
 
 // Clock Domain Crossing (CDC) Synchronization for SIO Handler
@@ -1168,7 +1175,8 @@ atari800core_simple_sdram #(
     .CLIP_SIDES                 (1'b0),
     .RESET_RNMI                 (1'b0),
     .ATARI800MODE               (1'b0),     // XL/XE mode
-    .PBI_ROM_MODE               (1'b0),
+    .PBI_ROM_MODE               (pbi_en_core),      // the PBI disk (firmware option)
+    .PBI_DISK_REQ               (pbi_req_core),
     .XEX_LOADER_MODE            (1'b0),
     .RTC                        (65'd0),
     .VBXE_SWITCH                (1'b0),
@@ -1424,8 +1432,12 @@ localparam [21:0] SIO_STRETCH = 22'h07FFFF; // 2^19-1 @ 27 MHz ≈ 19 ms
 reg [21:0] sio_tx_stretch  = 22'd0; // our drive -> Atari activity
 reg [21:0] sio_rx_stretch  = 22'd0; // Atari -> drive activity
 reg [21:0] sio_cmd_stretch = 22'd0; // SIO command frame (active-low line)
+// A sector served by the PBI disk (no serial traffic) lights the same data indicator:
+// each request flips pbi_req_core.
+reg [2:0] pbi_req_led = 3'b000;
+always_ff @(posedge sys_clk) pbi_req_led <= {pbi_req_led[1:0], pbi_req_core};
 always_ff @(posedge sys_clk) begin
-    if (!sio_rx_data_in)    sio_tx_stretch <= SIO_STRETCH;
+    if (!sio_rx_data_in || (pbi_req_led[2] ^ pbi_req_led[1])) sio_tx_stretch <= SIO_STRETCH;
     else if (sio_tx_stretch) sio_tx_stretch <= sio_tx_stretch - 1'b1;
 
     if (!sio_txd_sys)       sio_rx_stretch <= SIO_STRETCH;
