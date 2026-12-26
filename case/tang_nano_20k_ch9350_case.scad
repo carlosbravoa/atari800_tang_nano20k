@@ -133,8 +133,9 @@ ch_stand    = 3.0;    // gap under the CH9350 (clears its underside solder)
 
 // -----------------------------------------------------------------------------
 //  DB9 JOYSTICK PORTS  (panel-mount female D-sub, one per side wall)
-//  Both sit entirely in the BOTTOM tray so the sockets can be screwed in
-//  before the cover goes on.
+//  Raised so the parting line crosses the aperture above its screw holes: the
+//  tray needs no bridge over it, the socket drops in and screws to the tray, and
+//  the cover closes the top.
 // -----------------------------------------------------------------------------
 db9_enable      = true;
 db9_zone        = 33.0;   // rear bay depth (Y) reserved for the two sockets
@@ -144,7 +145,7 @@ db9_apt_h       = 11.0;
 db9_screw_pitch = 24.99;
 db9_screw_d     = 3.2;
 db9_body_depth  = 14.0;   // inward protrusion (clearance reference; not printed)
-db9_z           = 8.6;    // aperture centre height (keeps it under the split)
+db9_z           = 12.0;   // aperture centre height; screw holes stay in the tray
 
 // -----------------------------------------------------------------------------
 //  CASE BODY
@@ -172,9 +173,9 @@ base_cham  = 1.2;   // chamfer around the bottom edge
 front_wedge = 4.5;
 wedge_inset = -2.0;  // negative = run the chamfer past the rounded corners
 
-// Parting line height (absolute Z). Must sit ABOVE the DB9 aperture (so the
-// sockets stay in the tray) and BELOW the top of every board connector that
-// overhangs its board edge (so the boards can descend past the tray walls).
+// Parting line height (absolute Z). Must sit ABOVE the DB9 screw holes and BELOW
+// the top of every port opening (so the boards and sockets can descend past the
+// tray walls).
 split_z   = 15.0;
 split_gap = 0.15;   // gap where the front wall rises past the cover's sides
 
@@ -204,7 +205,10 @@ screw_enable  = true;
 screw_pilot_d = 2.6;
 screw_clear_d = 3.4;
 screw_head_d  = 6.4;
-screw_head_h  = 2.2;
+screw_head_h  = 2.6;
+screw_seat    = 2.0;   // solid material the head clamps against
+screw_gap     = 0.2;   // post stops short, so the screw pulls the shells together
+screw_boss_r  = 4.6;
 post_r        = 2.9;   // leaves 1.6 mm of meat around the pilot bore, and stays
                        // clear of the Tang's front face and the DB9 bodies
 
@@ -286,6 +290,7 @@ bay_y1  = bay_y0 + db9_zone;
 out_y   = bay_y1 + wall;
 
 // ---- Z ----
+boss_z  = screw_head_h + screw_seat;           // top of the screw bosses
 tn_z0   = floor_th + rest_h;                   // lower board edge
 tn_z1   = tn_z0 + tn_wid;                      // upper board edge
 ch_z0   = floor_th + ch_stand;
@@ -304,7 +309,7 @@ function ch_x0() = out_x - wall - clear - ch_len;   // USB stack against +X wall
 // of the Tang, a couple of tenths off the component face - too close to the
 // board and its header solder, and it forced a break in both the card slot and
 // the louvre comb.
-scr_mid_y = jump_y + 3.8;
+scr_mid_y = jump_y + 4.7;
 
 // Louvre band placement: centred on the case, clear of the S2 button.
 louvre_w  = louvre_tiles * louvre_pitch;
@@ -585,13 +590,7 @@ module bottom() {
             cavity();
             port_cuts();
             front_fuji_cut();
-            if (screw_enable)
-                for (p = scr_pts) {
-                    translate([p[0], p[1], -1])
-                        cylinder(h = floor_th + 2, d = screw_clear_d);
-                    translate([p[0], p[1], -0.01])
-                        cylinder(h = screw_head_h, d = screw_head_d);
-                }
+            screw_holes();
             if (floor_vent_enable) {
                 for (i = [0 : 2])   // intake directly under the Tang's bay
                     translate([out_x*0.25, tn_y1 + 3.5 + i*4.4, -1])
@@ -607,13 +606,29 @@ module bottom() {
                 tang_guides();
                 ch9350_seat();
                 if (led_enable) led_hood();
+                if (screw_enable)
+                    for (p = scr_pts) translate([p[0], p[1], floor_th - 0.5])
+                        cylinder(h = boss_z - floor_th + 0.5, r = screw_boss_r);
             }
             port_cuts();
-            if (screw_enable)
-                for (p = scr_pts)
-                    translate([p[0], p[1], -1])
-                        cylinder(h = split_z + 2, d = screw_clear_d);
+            screw_holes();
         }
+    }
+}
+
+// Counterbore from below, then the clearance hole through the seat. The first
+// two 0.2 mm layers of the seat close in as straight bridges, so it prints
+// without support.
+module screw_holes() {
+    if (screw_enable) for (p = scr_pts) translate([p[0], p[1], 0]) {
+        c = screw_clear_d;
+        translate([0, 0, -1]) cylinder(h = screw_head_h + 1, d = screw_head_d);
+        intersection() {
+            translate([0, 0, -1]) cylinder(h = 10, d = screw_head_d);
+            translate([-screw_head_d, -c/2, 0]) cube([2*screw_head_d, c, screw_head_h + 0.2]);
+        }
+        translate([-c/2, -c/2, 0]) cube([c, c, screw_head_h + 0.4]);
+        cylinder(h = split_z, d = c);
     }
 }
 
@@ -670,12 +685,12 @@ module cover_guides() {
         corner_guides(inner_z + 0.5 - tn_z1 - top_play);
 }
 
-// Screw posts reaching down to the tray floor.
+// Screw posts reaching down to just above the tray's screw bosses.
 module posts() {
     if (screw_enable)
         for (p = scr_pts)
-            translate([p[0], p[1], floor_th])
-                cylinder(h = inner_z - floor_th + 0.6, r = post_r);
+            translate([p[0], p[1], boss_z + screw_gap])
+                cylinder(h = inner_z - boss_z - screw_gap + 0.6, r = post_r);
 }
 
 // =============================================================================
@@ -757,11 +772,20 @@ module ch_ghost(up = 0) {
         gbox(ch_x0() + ch_len - 17, ch_cy - 7.25, ch_top, 18, 14.5, 16, up);
 }
 
-module db9_ghost() {
-    if (db9_enable) color([0.3, 0.3, 0.3])
-        for (sx = [wall + 0.02, out_x - wall - db9_body_depth - 0.02])
-            translate([sx, db9_y - 15.4, db9_z - 6.25])
-                cube([db9_body_depth, 30.8, 12.5]);
+module db9_ghost(up = 0) {
+    if (db9_enable) color([0.3, 0.3, 0.3]) for (sx = [0, 1]) {
+        // flange and body, behind the wall
+        gbox(sx ? out_x - wall - db9_body_depth - 0.02 : wall + 0.02,
+             db9_y - 15.4, db9_z - 6.25, db9_body_depth, 30.8, 12.5, up);
+        // D shell, through the wall
+        translate([sx ? out_x - wall - 1 : -4, db9_y, db9_z]) {
+            hull() {
+                translate([0, -16.3/2, 2.95]) cube([wall + 5, 16.3, 1]);
+                translate([0, -14.9/2, -3.95]) cube([wall + 5, 14.9, 1]);
+            }
+            translate([0, -16.3/2, 2.95 + min(up, 0)]) cube([wall + 5, 16.3, 1 + abs(up)]);
+        }
+    }
 }
 
 module plungers_ghost() {
@@ -776,11 +800,11 @@ module boards_ghost() { tang_ghost(); ch_ghost(); db9_ghost(); plungers_ghost();
 module check_drop() {
     intersection() {
         bottom();
-        translate([0, 0, 0.02]) union() { tang_ghost(40); ch_ghost(40); }
+        translate([0, 0, 0.02]) union() { tang_ghost(40); ch_ghost(40); db9_ghost(40); }
     }
 }
 module check_cover() {
-    intersection() { top(); union() { tang_ghost(-40); ch_ghost(-40); } }
+    intersection() { top(); union() { tang_ghost(-40); ch_ghost(-40); db9_ghost(-40); } }
     intersection() { translate([0, 0, 0.02]) top(); bottom(); }
 }
 module check_closed() {

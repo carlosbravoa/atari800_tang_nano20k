@@ -37,8 +37,8 @@ stacking up under the lid.
 
 **2. It is a clamshell split through the connectors.** The parting line runs at
 Z = 15 mm, which is *below the top of every connector that overhangs its board
-edge* and *above the DB9 apertures*. Every port opening is therefore a notch
-that is open at the parting line, so **both boards simply drop in from above**
+edge* and *above the DB9 screw holes*, but below the top of the DB9 apertures. Every port opening is therefore a notch
+that is open at the parting line, so **the boards and the DB9 sockets drop in from above**
 and the cover closes over them.
 
 ## What changed in v2
@@ -138,8 +138,10 @@ Front to back: **front panel → Tang (upright) → jumper space → CH9350 → 
   play front to back and 0.5 mm at each end. They stay clear of the header
   strips, which start ~1.6 mm from each end.
 - The **CH9350** sits on four corner ledges between short, loose locating ribs.
-- The **DB9 sockets** mount entirely in the tray, so they can be screwed in
-  before the cover goes on.
+- The **DB9 sockets** drop in and screw to the tray; the cover closes the top of
+  their openings, so nothing has to bridge over them.
+- The **case screws** clamp a 2 mm seat inside a boss in the tray. The cover's posts
+  stop 0.2 mm short of the bosses, so tightening pulls the two shells together.
 
 ### Assembly
 
@@ -150,8 +152,8 @@ Front to back: **front panel → Tang (upright) → jumper space → CH9350 → 
    wall.
 3. Plug the Dupont jumpers onto the Tang's headers — they point backwards into
    the open bay, so this is comfortable with the cover off.
-4. Lower the **cover** straight down and fasten **3 × M3 self-tapping screws
-   from underneath** — one in the middle of the case, two in the rear bay —
+4. Lower the **cover** straight down and fasten **3 × M3 × 10–12 mm
+   self-tapping screws (head up to 6 mm) from underneath** — one in the middle of the case, two in the rear bay —
    into the posts moulded to the cover. Nothing shows on top.
 
    The middle post lands in the clear band between the jumper bay and the
@@ -190,7 +192,8 @@ Set `db9_enable = false` to drop both ports and shorten the case.
 Print the **cover top-face-down** (the vent slots and branding come out crisp
 against the bed) and the **tray floor-down**. Every port opening is open at the
 parting line; only the lower button hole, the LED window and its hood are short
-bridges.
+bridges. The screw recesses close in over two stepped layers, so they need no
+support either.
 
 ## Regenerating the STLs
 
