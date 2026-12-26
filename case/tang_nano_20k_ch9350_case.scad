@@ -57,6 +57,7 @@ $fn = 48;
 tn_len    = 54.04;  // Tang Nano 20K length (HDMI end .. USB-C end) -> case X
 tn_wid    = 22.55;  // Tang Nano 20K width  -> becomes HEIGHT (board stands up)
 tn_th     = 1.6;    // PCB thickness
+tn_r      = 2.54;   // corner radius (Sipeed drawing, board rev 3921)
 
 ch_len    = 49.6;   // CH9350 length (X)
 ch_wid    = 20.5;   // CH9350 width  (Y, lies flat)
@@ -177,15 +178,20 @@ wedge_inset = -2.0;  // negative = run the chamfer past the rounded corners
 split_z   = 15.0;
 split_gap = 0.15;   // gap where the front wall rises past the cover's sides
 
-// Corner guides for the Tang. The header strips leave only ~1.6 mm of bare PCB
-// at each end, so the guides hold just that, with a tapered mouth.
+// Corner guides for the Tang. The PCB corners are rounded, so the board rests on
+// pads further in. The guides stay clear of the header strips behind the board
+// (1.6 mm from each end) and of the pin solder and S1/S2 in front (2 mm).
 rest_h    = 1.0;    // board edge above the floor
-guide_in  = 1.0;    // how far a guide reaches over the PCB end
+rest_len  = 3.5;    // rest pads, starting where the rounded corner ends
 guide_f   = 0.3;    // play in front of the PCB
 guide_b   = 0.4;    // play behind it
 guide_t   = 1.6;
-guide_h   = 2.4;    // stays below the HDMI body and the SD cage
-guide_tap = 1.0;    // taper at the mouth
+guide_f_in  = 1.7;  // front rib: reach over the PCB end
+guide_f_h   = 3.2;  //            height, below the HDMI body
+guide_f_tap = 1.0;  //            taper at the mouth
+guide_b_in  = 1.0;  // rear rib, the same
+guide_b_h   = 2.2;
+guide_b_tap = 0.5;
 top_play  = 0.6;    // play above the board (the header strip overhangs 0.27)
 
 lip_h     = 2.5;    // parting-line lip on the cover
@@ -507,36 +513,34 @@ module port_cuts() {
 // =============================================================================
 //  INTERNAL FURNITURE  (added AFTER the cavity is cut, or it gets erased)
 // =============================================================================
-// One pair of guide ribs (before and behind the PCB), h tall, with a tapered
-// mouth at the top. Profile is drawn in Y-Z and extruded along +X.
-module guide_pair(len, base, h) {
-    yf = tn_y0 - guide_f;
-    yb = tn_y1 + guide_b;
-    tz = base + h;
-    rotate([90, 0, 90]) linear_extrude(len) {
-        polygon([[yf - guide_t, 0], [yf, 0], [yf, tz - guide_tap],
-                 [yf - guide_tap, tz], [yf - guide_t, tz]]);
-        polygon([[yb + guide_t, 0], [yb, 0], [yb, tz - guide_tap],
-                 [yb + guide_tap, tz], [yb + guide_t, tz]]);
-    }
+// One guide rib, extruded along +X. `y` is the face towards the PCB and `dir`
+// points away from it; the mouth is tapered at the top.
+module guide_rib(len, y, dir, h, tap) {
+    rotate([90, 0, 90]) linear_extrude(len)
+        polygon([[y + dir*guide_t, 0], [y, 0], [y, h - tap],
+                 [y + dir*tap, h], [y + dir*guide_t, h]]);
 }
 
-// Rests and guides at both ends, on the plane z = 0. `base` is where the board
-// edge sits; the ribs carry on `guide_h` past it.
+// Guides at both ends, standing on the plane z = 0. `base` is where the board
+// edge sits.
 module corner_guides(base) {
-    len = clear + guide_in + 0.5;                  // 0.5 is buried in the wall
-    for (x = [wall - 0.5, out_x - wall + 0.5 - len]) {
-        translate([x, 0, 0]) guide_pair(len, base, guide_h);
-        translate([x, tn_y0 - guide_f - guide_t, 0])
-            cube([len, tn_th + guide_f + guide_b + 2*guide_t, base]);
+    b = 0.5;                                       // buried in the wall
+    lf = b + clear + guide_f_in;
+    lr = b + clear + guide_b_in;
+    for (s = [0, 1]) {
+        translate([s ? out_x - wall + b - lf : wall - b, 0, 0])
+            guide_rib(lf, tn_y0 - guide_f, -1, base + guide_f_h, guide_f_tap);
+        translate([s ? out_x - wall + b - lr : wall - b, 0, 0])
+            guide_rib(lr, tn_y1 + guide_b, 1, base + guide_b_h, guide_b_tap);
     }
 }
 
 module tang_guides() {
     translate([0, 0, floor_th - 0.5]) corner_guides(rest_h + 0.5);
-    // mid-span rest, under the PCB only: the header strip hangs lower
-    translate([out_x/2 - 4, tn_y0 - 0.5, floor_th - 0.5])
-        cube([8, tn_th + 0.4, rest_h + 0.5]);
+    // rests, under the PCB only: the header strip hangs lower
+    for (x = [ux(tn_r), out_x/2 - 4, ux(tn_len - tn_r - rest_len)])
+        translate([x, tn_y0 - 0.5, floor_th - 0.5])
+            cube([x == out_x/2 - 4 ? 8 : rest_len, tn_th + 0.4, rest_h + 0.5]);
 }
 
 // Hood that carries the LED light to the panel. Open underneath, so it prints
@@ -722,7 +726,10 @@ module gbox(x, y, z, sx, sy, sz, up) {
 }
 
 module tang_ghost(up = 0) {
-    color([0.10, 0.55, 0.20]) gbox(tn_x0, tn_y0, tn_z0, tn_len, tn_th, tn_wid, up);
+    color([0.10, 0.55, 0.20]) hull()
+        for (u = [tn_r, tn_len - tn_r], v = [tn_r, tn_wid - tn_r], z = [0, up])
+            translate([ux(u), tn_y1, vz(v) + z]) rotate([90, 0, 0])
+                cylinder(h = tn_th, r = tn_r);
     color([0.75, 0.75, 0.78]) {
         gbox(tn_x0 - hdmi_over, tn_y0 - hdmi_stand, tn_vc - hdmi_w/2,
              12, hdmi_stand, hdmi_w, up);

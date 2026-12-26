@@ -96,7 +96,8 @@ print the real `bottom.stl` + `top.stl`.
 `measure_sheet.py` regenerates `img/measure_sheet.png`, the annotated diagram of
 every board dimension this model depends on — handy if you need to re-measure.
 
-Board size, buttons and LEDs come from measurements of a real board. These were
+The board outline matches Sipeed's drawing (54.04 × 22.55 mm, corners rounded at
+2.54 mm); buttons and LEDs come from measurements of a real board. These were
 **not** measured and are worth checking: how far HDMI and USB-C stick out past the
 PCB (`hdmi_over`, `usbc_over`; preview only), the switch height (`btn_sw_h`) and
 the microSD cage (`sd_*`).
@@ -133,9 +134,9 @@ Front to back: **front panel → Tang (upright) → jumper space → CH9350 → 
 ### How the boards are held
 
 - The **Tang** stands on 1 mm rests. Four tapered corner guides, two in the tray
-  and two in the cover, reach 1 mm over each end of the PCB, with 0.7 mm of play
-  front to back and 0.5 mm at each end. The header strips leave only ~1.6 mm of
-  bare board there, so nothing else may touch it.
+  and two in the cover, reach 1–1.7 mm over each end of the PCB, with 0.7 mm of
+  play front to back and 0.5 mm at each end. They stay clear of the header
+  strips, which start ~1.6 mm from each end.
 - The **CH9350** sits on four corner ledges between short, loose locating ribs.
 - The **DB9 sockets** mount entirely in the tray, so they can be screwed in
   before the cover goes on.
