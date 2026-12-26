@@ -256,12 +256,13 @@ floor_vent_enable = true; // slots in the tray floor, under the rear bay
 // -----------------------------------------------------------------------------
 //  BRANDING
 // -----------------------------------------------------------------------------
-brand_enable = true;      // "ATARI 800" recessed strip on the cover
-brand_text   = "ATARI 800";
-brand_w      = 46.0;
-brand_h      = 9.0;
-brand_depth  = 0.8;
-brand_txt_sz = 5.6;
+brand_enable = true;      // "ATARI 800" engraved in the cover
+brand_size   = 7.0;
+brand_depth  = 0.6;
+brand_w      = 52.0;      // frame around it
+brand_h      = 13.0;
+brand_line   = 0.8;
+stencil      = 0.9;       // bars that tie the letters' islands to the cover
 
 logo_enable  = true;      // Fuji mark on the FRONT panel, left of the LEDs
 logo_w       = 14.0;
@@ -342,15 +343,15 @@ module front_wedge_cut() {
 
 // Outer solid of the whole closed case; each shell is a Z slice of this.
 module shell_solid() {
+    c = base_cham;
     difference() {
-        rrect(out_x, out_y, out_z, fillet);
-        if (base_cham > 0)
-            difference() {
-                translate([-1, -1, -0.01]) cube([out_x+2, out_y+2, base_cham]);
-                translate([base_cham, base_cham, -0.02])
-                    rrect(out_x - 2*base_cham, out_y - 2*base_cham,
-                          base_cham + 0.04, max(0.1, fillet - base_cham));
+        union() {
+            translate([0, 0, c]) rrect(out_x, out_y, out_z - c, fillet);
+            if (c > 0) hull() {              // 45 degrees, so it needs no support
+                translate([c, c, 0]) rrect(out_x - 2*c, out_y - 2*c, 0.01, fillet - c);
+                translate([0, 0, c]) rrect(out_x, out_y, 0.01, fillet);
             }
+        }
         front_wedge_cut();
     }
 }
@@ -363,10 +364,16 @@ module cavity() {
 
 module slab(z0, z1) { translate([-2, -2, z0]) cube([out_x+4, out_y+4, z1-z0]); }
 
-// Stepped parting line: the front wall stays with the tray up to split_f.
+// Stepped parting line: the front wall stays with the tray up to split_f, along
+// with the short returns between it and the HDMI / USB-C openings (thin prongs if
+// they hung from the cover).
 module front_step(g = 0) {
+    h = split_f - split_z + 1;
+    translate([-2, -2, split_z - 1]) cube([out_x + 4, wall_front + 2 + g, h]);
     translate([-2, -2, split_z - 1])
-        cube([out_x + 4, wall_front + 2 + g, split_f - split_z + 1]);
+        cube([wall + 2 + g, tn_y0 - hdmi_stand - hdmi_cl + 2 + g, h]);
+    translate([out_x - wall - g, -2, split_z - 1])
+        cube([wall + 2 + g, tn_y0 - usbc_stand - 0.5 + 2 + g, h]);
 }
 module tray_zone()  { slab(-1, split_z); front_step(); }
 module cover_zone() {
@@ -444,17 +451,40 @@ module front_fuji_cut() {
                 resize([logo_w, logo_h], auto = true) fuji_2d();
 }
 
+// Lines only, no sunken panel: the cover prints on this face, and a panel would
+// be a wide bridge. The bars leave no loose islands on the first layer.
 module brand_cut() {
     by = (tile_depth + out_y)/2;  // centred in the plain area behind the louvre
-    translate([out_x/2, by, out_z - brand_depth])
-        linear_extrude(brand_depth + 1)
+    translate([out_x/2, by, out_z - brand_depth]) linear_extrude(brand_depth + 1) {
+        difference() {
             offset(r = 1.2) square([brand_w - 2.4, brand_h - 2.4], center = true);
-    if (brand_text != "")
-        translate([out_x/2, by, out_z - brand_depth - 0.45])
-            linear_extrude(brand_depth + 1.45)
-                text(brand_text, size = brand_txt_sz,
-                     font = "Liberation Sans:style=Bold",
-                     halign = "center", valign = "center");
+            offset(r = 1.2 - brand_line)
+                square([brand_w - 2.4, brand_h - 2.4], center = true);
+            for (x = [-brand_w/4, brand_w/4])
+                translate([x, 0]) square([stencil, brand_h + 2], center = true);
+        }
+        brand_2d();
+    }
+}
+
+// Letter, advance width (Liberation Sans Bold, in em), stencil bar:
+// 0 none, 1 lower half, 2 full height
+brand_glyphs = [["A", .722, 1], ["T", .611, 0], ["A", .722, 1], ["R", .722, 1],
+                ["I", .278, 0], [" ", .278, 0], ["8", .556, 2], ["0", .556, 2],
+                ["0", .556, 2]];
+function brand_x(i) = i == 0 ? 0 : brand_x(i - 1) + brand_glyphs[i - 1][1];
+
+module brand_2d() {
+    em = brand_size*1.39;  n = len(brand_glyphs);
+    for (i = [0 : n - 1]) {
+        g = brand_glyphs[i];
+        translate([(brand_x(i) + g[1]/2 - brand_x(n)/2)*em, -brand_size/2]) difference() {
+            text(g[0], size = brand_size, font = "Liberation Sans:style=Bold", halign = "center");
+            if (g[2] > 0)
+                translate([-stencil/2, -1])
+                    square([stencil, g[2] == 1 ? brand_size*0.62 + 1 : brand_size + 2]);
+        }
+    }
 }
 
 // D-sub DB9 cutout built along +X (depth d), centred on local Y=0, Z=0.
@@ -548,19 +578,20 @@ module tang_guides() {
             cube([x == out_x/2 - 4 ? 8 : rest_len, tn_th + 0.4, rest_h + 0.5]);
 }
 
-// Hood that carries the LED light to the panel. Open underneath, so it prints
-// as a short bridge.
+// Hood that carries the LED light to the panel: a small tent, open underneath.
+// Its 45-degree roof prints without support or bridging.
 module led_hood() {
     t = 0.8;  g = 0.3;
+    y0 = wall_front - 0.5;
     y1 = tn_y0 - 2.0;                              // clears the header solder
-    zt = vz(led_v) + led_v_wid + g;
-    difference() {
-        translate([ux(led_u) - g - t, wall_front - 0.5, floor_th - 0.5])
-            cube([led_u_len + 2*(g + t), y1 - wall_front + 0.5,
-                  zt + 1.0 - floor_th + 0.5]);
-        translate([ux(led_u) - g, wall_front - 1, floor_th - 1])
-            cube([led_u_len + 2*g, y1, zt - floor_th + 1]);
-    }
+    zt = vz(led_v) + led_v_wid;
+    w  = led_u_len/2 + g;
+    module tent(w, z0, z1) polygon([[-w, z0], [w, z0], [w, z1], [0, z1 + w], [-w, z1]]);
+    translate([ux(led_u) + led_u_len/2, y1, 0]) rotate([90, 0, 0])
+        linear_extrude(y1 - y0) difference() {
+            tent(w + t, floor_th - 0.5, zt);
+            tent(w, floor_th - 1, zt);
+        }
 }
 
 // CH9350 seat: a ledge under each corner plus short, loose locating ribs. The
@@ -667,16 +698,21 @@ module top() {
 module lip_bars() {
     x0 = wall + 5;
     // front: stops short of the S2 plunger
-    translate([x0, wall_front + lip_cl, split_f - lip_h])
-        cube([ux(btn_u) - btn_flange/2 - 1.5 - x0, lip_t, lip_h + 1.0]);
-    translate([x0, wall_front - 0.6, split_f])
-        cube([ux(btn_u) - btn_flange/2 - 1.5 - x0, 0.6 + lip_cl + lip_t, 1.0]);
+    translate([x0, wall_front, split_f])
+        lip_bar(ux(btn_u) - btn_flange/2 - 1.5 - x0);
     // rear: between the two DB9 sockets
     xr = db9_enable ? wall + db9_body_depth + 1 : x0;
-    translate([xr, out_y - wall - lip_cl - lip_t, split_z - lip_h])
-        cube([out_x - 2*xr, lip_t, lip_h + 1.0]);
-    translate([xr, out_y - wall - lip_cl - lip_t, split_z])
-        cube([out_x - 2*xr, 0.6 + lip_cl + lip_t, 1.0]);
+    translate([out_x - xr, out_y - wall, split_z]) rotate([0, 0, 180])
+        lip_bar(out_x - 2*xr);
+}
+
+// One lip against a wall whose inner face is y = 0. It grows out of the cover's
+// wall at 45 degrees, so it prints without support.
+module lip_bar(len) {
+    y1 = lip_cl;  y2 = lip_cl + lip_t;
+    rotate([90, 0, 90]) linear_extrude(len)
+        polygon([[-0.6, 0], [y1, 0], [y1, -lip_h], [y2, -lip_h],
+                 [y2, 0.6], [0, 0.6 + y2], [-0.6, 0.6 + y2]]);
 }
 
 // The tray's corner guides, upside down, for the Tang's upper corners.
@@ -838,7 +874,7 @@ module section() {
 
 // -----------------------------------------------------------------------------
 if      (part == "bottom")   bottom();
-else if (part == "top")      top();
+else if (part == "top")      translate([0, out_y, out_z]) rotate([180, 0, 0]) top();
 else if (part == "fitcheck") fitcheck();
 else if (part == "buttons")  buttons();
 else if (part == "check_drop")   check_drop();

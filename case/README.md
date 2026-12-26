@@ -181,19 +181,24 @@ Set `db9_enable = false` to drop both ports and shorten the case.
 
 ## Printing
 
+The STLs are already the right way up (the cover is upside down on purpose), so
+load them and do not rotate them.
+
 | | |
 |---|---|
-| Material | PLA or PETG |
-| Layer height | 0.2 mm |
-| Walls / top / bottom | 3 perimeters, 4 layers |
-| Infill | 15–20 % |
-| Supports | **none** — shells flat on their outer face, buttons standing on their front end |
+| Material | PLA, or PETG if the case will sit somewhere hot |
+| Layer height | 0.2 mm, 0.4 mm nozzle |
+| Walls / top / bottom | 3 walls, 5 top layers, 4 bottom layers |
+| Infill | 15 % |
+| Supports | **off** |
+| Brim | 5 mm for `buttons.stl`, none for the rest |
 
-Print the **cover top-face-down** (the vent slots and branding come out crisp
-against the bed) and the **tray floor-down**. Every port opening is open at the
-parting line; only the lower button hole, the LED window and its hood are short
-bridges. The screw recesses close in over two stepped layers, so they need no
-support either.
+ABS warps on an open printer; avoid it unless yours is enclosed and ventilated.
+
+The remaining bridges are short: the LED window (8.5 mm), the louvre slots, the
+screw recesses and the lettering. PrusaSlicer reports no stability problem except
+"long bridging extrusions" for the cover, which is the lettering's 0.6 mm deep
+grooves.
 
 ## Regenerating the STLs
 
