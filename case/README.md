@@ -19,7 +19,7 @@ GPIO pins).
 | ![rear](img/rear.png) | ![section](img/section.png) |
 | Rear: vent grill and flank slits | Cutaway (front at left): Tang on edge, jumpers, CH9350, DB9 bay |
 | ![tray](img/tray.png) | ![fitcheck](img/fitcheck.png) |
-| Tray with both boards dropped in | `fitcheck` — just the front end of the tray |
+| Tray with both boards dropped in | `fitcheck` — the front ends of both shells |
 | ![right](img/right.png) | ![left](img/left.png) |
 | Right: USB-C + microSD, dual USB-A (keyboard), DB9 | Left: HDMI and the other DB9 |
 | ![cover](img/cover_inside.png) | ![louvre](img/louvre.png) |
@@ -47,12 +47,12 @@ and the cover closes over them.
   plastic strip of its pin headers is about 4 mm, and the HDMI notch was narrower
   than the HDMI connector. The openings now clear the connector bodies, and there
   is no slot.
-- **HDMI opening.** 16 × 7 mm around the connector (v1: 14 mm), inside a
+- **HDMI opening.** 16 × 7.6 mm around the connector (v1: 14 mm), inside a
   22 × 12 mm pocket for the plug's grip, so the cable can seat fully. USB-C gets
   the same treatment.
 - **No clamps.** Loose, tapered guides hold only the four bare PCB corners.
 - **Buttons.** S1 and S2 are pressed by printed plungers instead of a finger
-  through a deep hole, and a hood carries the LED light to the front window.
+  through a deep hole.
 
 ## What's here
 
@@ -66,29 +66,31 @@ case/
 │   ├── bottom.stl     # tray: corner guides, CH9350 seat, DB9 mounts, front
 │   ├── top.stl        # cover: vents, branding, screw posts, corner guides
 │   ├── buttons.stl    # S1/S2 plungers, three lengths, two of each
-│   └── fitcheck.stl   # front end of the tray — PRINT THIS FIRST
+│   └── fitcheck.stl   # front ends of both shells — PRINT THIS FIRST
 ├── ref/
 │   ├── louvre_tile.stl # THIRD-PARTY: one pitch of wt808's vent comb
 │   └── README.md       # what it is, where it came from, what changed
 └── img/               # rendered previews
 ```
 
-Outer size: **≈ 60 × 97 × 30 mm**. The width is pinned by the Tang — its two
+Outer size: **≈ 60 × 97 × 31 mm**. The width is pinned by the Tang — its two
 ends carry HDMI and USB-C, so both have to reach a side wall — and the depth is
 the sum of the connector zone, the jumper stack, the CH9350 and the DB9 bay.
 
 ## ⚠️ Print `fitcheck.stl` first
 
-`fitcheck` is the front end of the tray, about a third of its plastic. Print it
-with `buttons.stl`, put a plunger in the lower hole from the inside, drop the
-Tang in **on edge, component side forward, LEDs low**, and check that
+`fitcheck` is the front end of the tray and of the cover, about a third of the
+plastic. Print it with `buttons.stl`. Put a plunger in the **lower** hole from the
+inside, flange inwards. Drop the Tang in **on edge, components forward, HDMI on
+the left, S1 and the LEDs at the top**. Rest the second plunger in the half-hole on
+top of the front wall, put the cover piece on, and check that
 
-1. the board drops into the corner guides without force,
+1. the board drops in without force and the cover closes with no gap,
 2. the HDMI and USB-C cables seat fully, and the microSD card goes in,
-3. the LED window lines up with the LEDs,
-4. the button clicks and springs back. The plungers come in three lengths, marked
-   with one, two or three notches on the switch end; two notches is nominal. Use
-   the longest that does not hold the switch down.
+3. the LEDs show in the window,
+4. both buttons click and spring back. The plungers come in three lengths, marked
+   with one, two or three notches on the switch end; start with two notches. Go
+   shorter (one) if a switch stays pressed, longer (three) if it does not click.
 
 Then adjust the variables at the top of the `.scad` (every dimension is one) and
 print the real `bottom.stl` + `top.stl`.
@@ -96,18 +98,18 @@ print the real `bottom.stl` + `top.stl`.
 `measure_sheet.py` regenerates `img/measure_sheet.png`, the annotated diagram of
 every board dimension this model depends on — handy if you need to re-measure.
 
-The board outline matches Sipeed's drawing (54.04 × 22.55 mm, corners rounded at
-2.54 mm); buttons and LEDs come from measurements of a real board. These were
-**not** measured and are worth checking: how far HDMI and USB-C stick out past the
-PCB (`hdmi_over`, `usbc_over`; preview only), the switch height (`btn_sw_h`) and
-the microSD cage (`sd_*`).
+Every Tang position comes from **Sipeed's STEP model** of board rev 3921
+(`dl.sipeed.com`, `TANG/Nano_20K/5_3D_file`), compared with photos of a real board:
+buttons, LEDs, microSD, HDMI, USB-C, header strips and display connector. The
+finished shells were also checked against that model, dropping the board in and
+lowering the cover. The CH9350 and DB9 dimensions are not from a model.
 
 ## Layout
 
 Front to back: **front panel → Tang (upright) → jumper space → CH9350 → DB9 bay**.
 
 - **Front panel** — Fuji logo, the 6-LED window, and the plungers for **S1**
-  (low, on the LED line) and **S2** (high; opens the OSD).
+  (high, on the LED line) and **S2** (low; opens the OSD).
 - **Left wall** — HDMI, plus one DB9 in the rear bay.
 - **Right wall** — USB-C and microSD merged into one stepped opening (so no
   fragile sliver of wall is left between them), the CH9350's **stacked dual
@@ -133,10 +135,11 @@ Front to back: **front panel → Tang (upright) → jumper space → CH9350 → 
 
 ### How the boards are held
 
-- The **Tang** stands on 1 mm rests. Four tapered corner guides, two in the tray
-  and two in the cover, reach 1–1.7 mm over each end of the PCB, with 0.7 mm of
-  play front to back and 0.5 mm at each end. They stay clear of the header
-  strips, which start ~1.6 mm from each end.
+- The **Tang** stands on 1 mm rests. Tapered ribs behind the PCB at both ends, and
+  in front of it at the HDMI end, reach 0.8–1.7 mm over the board, clear of the
+  header strips (1.3 mm from the USB-C end, 1.9 mm from the HDMI end). At the USB-C
+  end S1 and S2 sit too close to the corners for a front rib, so the USB-C
+  connector in its opening is the front stop.
 - The **CH9350** sits on four corner ledges between short, loose locating ribs.
 - The **DB9 sockets** drop in and screw to the tray; the cover closes the top of
   their openings, so nothing has to bridge over them.
@@ -146,10 +149,10 @@ Front to back: **front panel → Tang (upright) → jumper space → CH9350 → 
 ### Assembly
 
 1. Wire the two DB9 sockets and screw them into the tray.
-2. Put the **S1 plunger** in the lower front hole from the inside, flange inwards.
-   Drop in the **Tang** (on edge, LEDs facing the front panel) and the
-   **CH9350**, then rest the **S2 plunger** in the half-hole on top of the front
-   wall.
+2. Put the **S2 plunger** in the lower front hole from the inside, flange inwards.
+   Drop in the **Tang** (on edge, components forward, S1 and the LEDs at the top)
+   and the **CH9350**, then rest the **S1 plunger** in the half-hole on top of the
+   front wall.
 3. Plug the Dupont jumpers onto the Tang's headers — they point backwards into
    the open bay, so this is comfortable with the cover off.
 4. Lower the **cover** straight down and fasten **3 × M3 × 10–12 mm
@@ -195,7 +198,7 @@ load them and do not rotate them.
 
 ABS warps on an open printer; avoid it unless yours is enclosed and ventilated.
 
-The remaining bridges are short: the LED window (8.5 mm), the louvre slots, the
+The remaining bridges are short: the LED window (9 mm), the louvre slots, the
 screw recesses and the lettering. PrusaSlicer reports no stability problem except
 "long bridging extrusions" for the cover, which is the lettering's 0.6 mm deep
 grooves.

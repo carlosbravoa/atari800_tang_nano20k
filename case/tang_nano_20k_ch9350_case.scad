@@ -65,8 +65,12 @@ ch_th     = 1.6;
 
 // Board-local coordinates used throughout:
 //   u = along the Tang's length, 0 at the HDMI end       -> X = tn_x0 + u
-//   v = across the Tang's width, 0 at the LED / S1 edge  -> Z = tn_z0 + v
-// The LED/S1 edge points DOWN, so the LEDs sit low on the front panel.
+//   v = across the Tang's width, 0 at the S2 edge        -> Z = tn_z0 + v
+// Facing the components with HDMI on the left, S1 and the LEDs are at the TOP and
+// S2 is at the bottom. Every Tang position below comes from Sipeed's STEP model
+// of board rev 3921 (dl.sipeed.com, TANG/Nano_20K/5_3D_file), where
+//   u = 54.04 - x,  v = 22.57 - y,  height above the component face = z - 1.6
+// and was compared with photos of a real board in the first print.
 
 // -----------------------------------------------------------------------------
 //  TANG NANO FEATURES
@@ -77,48 +81,58 @@ ch_th     = 1.6;
 port_lip    = 1.0;   // wall left behind the plug pockets
 
 hdmi_w      = 15.0;  // HDMI type A body, across the board width (-> vertical)
-hdmi_stand  = 6.0;   // how far the HDMI body stands off the component face
-hdmi_over   = 1.0;   // how far it sticks out past the PCB end
+hdmi_stand  = 6.6;   // how far the HDMI body stands off the component face
+hdmi_over   = 2.35;  // how far it sticks out past the PCB end
 hdmi_cl     = 0.5;   // clearance around the body
-hdmi_v_off  = 0;
 hdmi_plug_v = 22.0;  // pocket for the HDMI plug grip
 hdmi_plug_d = 12.0;
 
 usbc_w      = 9.0;   // USB-C body
-usbc_stand  = 3.2;
-usbc_over   = 0.6;
+usbc_stand  = 3.3;
+usbc_over   = 1.63;
+usbc_cl     = 0.4;   // in front of the body, which is the board's front stop
 usbc_plug_v = 13.5;  // pocket for the USB-C plug grip
 usbc_plug_d = 7.5;
-sd_v        = 15.0;  // microSD opening across the board width
-sd_stand    = 2.5;   // SD cage stand-off from the PIN face
-sd_v_off    = -1.5;  // the SD slot is not centred on the board width
+sd_v        = 14.0;  // microSD opening; the cage is 12.7 wide, the card 11
+sd_stand    = 2.5;   // depth of the opening behind the PIN face
+sd_v_off    = 1.2;   // the slot sits towards the S1 / LED edge
 sd_enable   = true;
 
 hdr_len     = 50.8;  // 20-pin header strips on the pin face
 hdr_w       = 2.54;
-hdr_edge    = 1.0;   // pin row -> board edge, so the strip overhangs by 0.27
+hdr_edge    = 1.14;  // pin row -> board edge, so the strip overhangs by 0.13
+hdr_u0      = 1.9;   // strip starts here; it ends 1.34 from the USB-C end
 
-// Status LEDs: a 6-LED row on the component face, in line with S1.
-led_u       = 35.25;
-led_u_len   = 8.5;
-led_v       = 4.0;
-led_v_wid   = 2.0;
+fpc_u       = 11.1;  // display connector on the component face
+fpc_len     = 23.5;
+fpc_v       = 13.95;
+fpc_wid     = 5.9;
+fpc_h       = 2.1;
+
+// Status LEDs: a 6-LED row on the component face, next to S1.
+led_u       = 36.65;
+led_u_len   = 8.15;
+led_v       = 18.1;
+led_v_wid   = 1.6;
+led_cl      = 0.4;   // window margin around the row
 led_enable  = true;
 
-// S1 / S2: both 5 mm in from the USB-C end, on OPPOSITE long edges. The board
-// sits ~8 mm behind the panel (the HDMI body sets that gap), so each one is
+// S1 / S2: 3.2 mm in from the USB-C end, 4.1 mm in from opposite long edges. The
+// board sits ~9 mm behind the panel (the HDMI body sets that gap), so each one is
 // pressed by a loose printed plunger, trapped by a flange behind the panel.
-btn_u       = 49.0;
-btn1_v      = 5.0;    // S1 - low, on the LED line
-btn2_v      = 17.55;  // S2 - high
-btn_sw_h    = 2.0;    // height of the switch above the component face
-btn_gap     = 0.3;    // free play between plunger and switch
-btn_d       = 6.0;    // plunger
-btn_hole_d  = 6.6;
-btn_flange  = 7.6;
+btn_u       = 50.87;
+btn1_v      = 18.49;  // S1 - high, on the LED line
+btn2_v      = 4.08;   // S2 - low
+btn_sw_h    = 2.55;   // height of the switch above the component face
+btn_gap     = 0.8;    // free play between plunger and switch. Must exceed how far
+                      // the board can move forward, or it holds the switch down
+btn_d       = 5.0;    // plunger
+btn_hole_d  = 5.5;
+btn_stem_d  = 3.6;    // clears the USB-C body between the two switches
+btn_flange  = 6.4;
 btn_flange_t = 1.2;
-btn_proud   = 1.2;    // how far it stands out of the front panel
-btn_lengths = [-0.5, 0, 0.5];  // printed variants; notches mark them 1, 2, 3
+btn_proud   = 2.2;    // stands out of the panel by more than the gap plus travel
+btn_lengths = [-0.4, 0, 0.4];  // printed variants; notches mark them 1, 2, 3
 btn_enable  = true;
 
 jumper_len  = 17.0;   // pin header + Dupont plug reach behind the PCB
@@ -163,7 +177,7 @@ gap_tj     = 9.0;   // gap between the jumper stack and the CH9350. Wide
                     // touches neither board, neither set of pins, nor the
                     // Dupont plugs.
 gap_jd     = 2.0;   // gap between the CH9350 and the DB9 bay
-head_gap   = 2.0;   // clear space above the tallest internal item
+head_gap   = 3.0;   // clear space above the tallest internal item
 fillet     = 3.0;   // outer vertical corner radius
 base_cham  = 1.2;   // chamfer around the bottom edge
 
@@ -187,12 +201,14 @@ rest_len  = 3.5;    // rest pads, starting where the rounded corner ends
 guide_f   = 0.3;    // play in front of the PCB
 guide_b   = 0.4;    // play behind it
 guide_t   = 1.6;
-guide_f_in  = 1.7;  // front rib: reach over the PCB end
-guide_f_h   = 3.2;  //            height, below the HDMI body
-guide_f_tap = 1.0;  //            taper at the mouth
-guide_b_in  = 1.0;  // rear rib, the same
-guide_b_h   = 2.2;
+guide_f_in  = 1.7;  // front rib, HDMI end only: at the USB-C end S1 and S2 are in
+guide_f_h   = 3.2;  // the way, and the USB-C body in its opening is the stop
+guide_f_tap = 1.0;  // taper at the mouth
 guide_b_tap = 0.5;
+guide_b_hdmi = 1.3; // rear ribs: reach over the PCB end, short of the header strip
+guide_b_usb  = 0.8;
+guide_b_h    = 3.2; // stays off the microSD cage in the cover...
+guide_b_h_lo = 4.5; // ...which leaves more room below it, in the tray
 top_play  = 0.6;    // play above the board (the header strip overhangs 0.27)
 
 lip_h     = 2.5;    // parting-line lip on the cover
@@ -297,7 +313,7 @@ tn_z1   = tn_z0 + tn_wid;                      // upper board edge
 ch_z0   = floor_th + ch_stand;
 ch_top  = ch_z0 + ch_th;
 usba_z0 = ch_top + usba_z_off;
-split_f = tn_z0 + btn2_v;                      // front wall / cover joint
+split_f = tn_z0 + btn1_v;                      // front wall / cover joint
 inner_z = max(tn_z1, usba_z0 + usba_h) + head_gap;
 out_z   = inner_z + top_th;
 
@@ -373,7 +389,7 @@ module front_step(g = 0) {
     translate([-2, -2, split_z - 1])
         cube([wall + 2 + g, tn_y0 - hdmi_stand - hdmi_cl + 2 + g, h]);
     translate([out_x - wall - g, -2, split_z - 1])
-        cube([wall + 2 + g, tn_y0 - usbc_stand - 0.5 + 2 + g, h]);
+        cube([wall + 2 + g, tn_y0 - usbc_stand - usbc_cl + 2 + g, h]);
 }
 module tray_zone()  { slab(-1, split_z); front_step(); }
 module cover_zone() {
@@ -405,7 +421,7 @@ module louvre_pocket() {
 // Upright slits around the cover's rear flanks (kept behind the port cluster).
 module side_vents() {
     z0 = split_z + side_vent_z;
-    y0 = bay_y0 - 10;
+    y0 = ch_cy + usba_w/2 + 2.4;                   // clear of the USB-A opening
     y1 = out_y - fillet - 4;
     n  = floor((y1 - y0) / side_vent_pitch);
     for (i = [0 : n]) {
@@ -506,7 +522,7 @@ module db9_shape(d) {
 // =============================================================================
 module port_cuts() {
     // ---- Tang HDMI : -X wall ----
-    hz = tn_vc + hdmi_v_off;
+    hz = tn_vc;
     translate([-1, tn_y0 - hdmi_stand - hdmi_cl, hz - hdmi_w/2 - hdmi_cl])
         cube([wall + 2, hdmi_stand + 2*hdmi_cl, hdmi_w + 2*hdmi_cl]);
     translate([-1, tn_y0 - hdmi_stand/2 - hdmi_plug_d/2, hz - hdmi_plug_v/2])
@@ -514,8 +530,8 @@ module port_cuts() {
 
     // ---- Tang USB-C + microSD : +X wall, merged into one opening so no
     //      fragile sliver of wall is left between them ----
-    translate([out_x - wall - 1, tn_y0 - usbc_stand - 0.5, tn_vc - usbc_w/2 - 0.6])
-        cube([wall + 2, usbc_stand + tn_th + 1, usbc_w + 1.2]);
+    translate([out_x - wall - 1, tn_y0 - usbc_stand - usbc_cl, tn_vc - usbc_w/2 - 0.6])
+        cube([wall + 2, usbc_stand + usbc_cl + tn_th + 0.5, usbc_w + 1.2]);
     translate([out_x - wall + port_lip, tn_y0 - usbc_stand/2 - usbc_plug_d/2,
                tn_vc - usbc_plug_v/2])
         cube([wall, usbc_plug_d, usbc_plug_v]);
@@ -527,10 +543,10 @@ module port_cuts() {
     translate([out_x - wall - 1, ch_cy - usba_w/2, usba_z0])
         cube([wall + 2, usba_w, usba_h]);
 
-    // ---- Tang status LEDs : front panel window ----
+    // ---- Tang status LEDs : window across the tray / cover joint ----
     if (led_enable)
-        translate([ux(led_u), -1, vz(led_v)])
-            cube([led_u_len, wall_front + 2, led_v_wid]);
+        translate([ux(led_u) - led_cl, -1, vz(led_v) - led_cl])
+            cube([led_u_len + 2*led_cl, wall_front + 2, led_v_wid + 2*led_cl]);
 
     // ---- S1 / S2 : plunger holes ----
     if (btn_enable)
@@ -557,41 +573,26 @@ module guide_rib(len, y, dir, h, tap) {
 }
 
 // Guides at both ends, standing on the plane z = 0. `base` is where the board
-// edge sits.
-module corner_guides(base) {
+// edge sits, `hr` the height of the rear rib at the USB-C end.
+module corner_guides(base, hr) {
     b = 0.5;                                       // buried in the wall
     lf = b + clear + guide_f_in;
-    lr = b + clear + guide_b_in;
-    for (s = [0, 1]) {
-        translate([s ? out_x - wall + b - lf : wall - b, 0, 0])
-            guide_rib(lf, tn_y0 - guide_f, -1, base + guide_f_h, guide_f_tap);
-        translate([s ? out_x - wall + b - lr : wall - b, 0, 0])
-            guide_rib(lr, tn_y1 + guide_b, 1, base + guide_b_h, guide_b_tap);
+    lh = b + clear + guide_b_hdmi;
+    lu = b + clear + guide_b_usb;
+    translate([wall - b, 0, 0]) {
+        guide_rib(lf, tn_y0 - guide_f, -1, base + guide_f_h, guide_f_tap);
+        guide_rib(lh, tn_y1 + guide_b, 1, base + guide_b_h, guide_b_tap);
     }
+    translate([out_x - wall + b - lu, 0, 0])
+        guide_rib(lu, tn_y1 + guide_b, 1, base + hr, guide_b_tap);
 }
 
 module tang_guides() {
-    translate([0, 0, floor_th - 0.5]) corner_guides(rest_h + 0.5);
+    translate([0, 0, floor_th - 0.5]) corner_guides(rest_h + 0.5, guide_b_h_lo);
     // rests, under the PCB only: the header strip hangs lower
     for (x = [ux(tn_r), out_x/2 - 4, ux(tn_len - tn_r - rest_len)])
         translate([x, tn_y0 - 0.5, floor_th - 0.5])
-            cube([x == out_x/2 - 4 ? 8 : rest_len, tn_th + 0.4, rest_h + 0.5]);
-}
-
-// Hood that carries the LED light to the panel: a small tent, open underneath.
-// Its 45-degree roof prints without support or bridging.
-module led_hood() {
-    t = 0.8;  g = 0.3;
-    y0 = wall_front - 0.5;
-    y1 = tn_y0 - 2.0;                              // clears the header solder
-    zt = vz(led_v) + led_v_wid;
-    w  = led_u_len/2 + g;
-    module tent(w, z0, z1) polygon([[-w, z0], [w, z0], [w, z1], [0, z1 + w], [-w, z1]]);
-    translate([ux(led_u) + led_u_len/2, y1, 0]) rotate([90, 0, 0])
-        linear_extrude(y1 - y0) difference() {
-            tent(w + t, floor_th - 0.5, zt);
-            tent(w, floor_th - 1, zt);
-        }
+            cube([x == out_x/2 - 4 ? 8 : rest_len, tn_th + 0.1, rest_h + 0.5]);
 }
 
 // CH9350 seat: a ledge under each corner plus short, loose locating ribs. The
@@ -636,7 +637,6 @@ module bottom() {
             union() {
                 tang_guides();
                 ch9350_seat();
-                if (led_enable) led_hood();
                 if (screw_enable)
                     for (p = scr_pts) translate([p[0], p[1], floor_th - 0.5])
                         cylinder(h = boss_z - floor_th + 0.5, r = screw_boss_r);
@@ -697,9 +697,9 @@ module top() {
 // the sides, which are located by the port openings and the screws instead.
 module lip_bars() {
     x0 = wall + 5;
-    // front: stops short of the S2 plunger
-    translate([x0, wall_front, split_f])
-        lip_bar(ux(btn_u) - btn_flange/2 - 1.5 - x0);
+    // front: between the HDMI body and the LED window
+    xf = ux(12);
+    translate([xf, wall_front, split_f]) lip_bar(ux(led_u) - led_cl - 1.5 - xf);
     // rear: between the two DB9 sockets
     xr = db9_enable ? wall + db9_body_depth + 1 : x0;
     translate([out_x - xr, out_y - wall, split_z]) rotate([0, 0, 180])
@@ -718,7 +718,7 @@ module lip_bar(len) {
 // The tray's corner guides, upside down, for the Tang's upper corners.
 module cover_guides() {
     translate([0, 0, inner_z + 0.5]) mirror([0, 0, 1])
-        corner_guides(inner_z + 0.5 - tn_z1 - top_play);
+        corner_guides(inner_z + 0.5 - tn_z1 - top_play, guide_b_h);
 }
 
 // Screw posts reaching down to just above the tray's screw bosses.
@@ -745,7 +745,7 @@ module plunger(extra = 0, notches = 0) {
             translate([0, 0, f - (btn_flange - btn_d)/2])
                 cylinder(h = (btn_flange - btn_d)/2, d1 = btn_d, d2 = btn_flange);
             translate([0, 0, f]) cylinder(h = btn_flange_t, d = btn_flange);
-            translate([0, 0, f]) cylinder(h = tip - f, d = 4.4);
+            translate([0, 0, f]) cylinder(h = tip - f, d = btn_stem_d);
         }
         // length mark, in the end that meets the switch
         for (i = [0 : 1 : notches - 1])
@@ -760,11 +760,14 @@ module buttons() {
 }
 
 // =============================================================================
-//  FIT-CHECK  (the front end of the tray: guides, HDMI / USB-C / microSD
-//  openings, LED window and button holes, for a fraction of the plastic)
+//  FIT-CHECK  (the front end of BOTH shells: guides, every Tang opening, LED
+//  window and button holes, for a fraction of the plastic)
 // =============================================================================
 module fitcheck() {
-    intersection() { bottom(); translate([-2, -2, -1]) cube([out_x + 4, tn_y1 + 8, out_z]); }
+    d = tn_y1 + 8;
+    intersection() { bottom(); translate([-2, -2, -1]) cube([out_x + 4, d + 2, out_z]); }
+    translate([0, 2*d + 8, out_z]) rotate([180, 0, 0])
+        intersection() { top(); translate([-2, -2, -1]) cube([out_x + 4, d + 2, out_z + 2]); }
 }
 
 // =============================================================================
@@ -783,22 +786,27 @@ module tang_ghost(up = 0) {
                 cylinder(h = tn_th, r = tn_r);
     color([0.75, 0.75, 0.78]) {
         gbox(tn_x0 - hdmi_over, tn_y0 - hdmi_stand, tn_vc - hdmi_w/2,
-             12, hdmi_stand, hdmi_w, up);
-        gbox(tn_x0 + tn_len + usbc_over - 7.5, tn_y0 - usbc_stand, tn_vc - usbc_w/2,
-             7.5, usbc_stand, usbc_w, up);
-        gbox(tn_x0 + tn_len - 15, tn_y1, tn_vc + sd_v_off - 7, 15, 2, 14, up);
+             11.9, hdmi_stand, hdmi_w, up);
+        gbox(tn_x0 + tn_len + usbc_over - 7.6, tn_y0 - usbc_stand, tn_vc - usbc_w/2,
+             7.6, usbc_stand, usbc_w, up);
+        // microSD cage, and a card sticking out of it
+        gbox(tn_x0 + tn_len - 12.65, tn_y1, tn_vc + sd_v_off - 6.35, 12.05, 0.9, 12.7, up);
+        gbox(tn_x0 + tn_len - 5, tn_y1 + 0.1, tn_vc + sd_v_off - 5.5, 7.5, 0.8, 11, up);
     }
-    color([0.9, 0.9, 0.85]) for (v = [btn1_v, btn2_v])
-        gbox(ux(btn_u) - 2, tn_y0 - btn_sw_h, vz(v) - 2, 4, btn_sw_h, 4, up);
+    color([0.9, 0.9, 0.85]) {
+        for (v = [btn1_v, btn2_v]) {
+            gbox(ux(btn_u) - 2.3, tn_y0 - 1.9, vz(v) - 1.6, 4.6, 1.9, 3.2, up);
+            gbox(ux(btn_u) - 1, tn_y0 - btn_sw_h, vz(v) - 0.6, 2, btn_sw_h, 1.2, up);
+        }
+        gbox(ux(fpc_u), tn_y0 - fpc_h, vz(fpc_v), fpc_len, fpc_h, fpc_wid, up);
+    }
     color([0.9, 0.2, 0.2])
-        gbox(ux(led_u), tn_y0 - 0.8, vz(led_v), led_u_len, 0.8, led_v_wid, up);
+        gbox(ux(led_u), tn_y0 - 0.65, vz(led_v), led_u_len, 0.65, led_v_wid, up);
     for (v = [hdr_edge, tn_wid - hdr_edge]) {
         color([0.12, 0.12, 0.12])                         // strip + Dupont plugs
-            gbox(tn_x0 + (tn_len - hdr_len)/2, tn_y1, vz(v) - hdr_w/2,
-                 hdr_len, jumper_len, hdr_w, up);
+            gbox(ux(hdr_u0), tn_y1, vz(v) - hdr_w/2, hdr_len, jumper_len, hdr_w, up);
         color([0.8, 0.8, 0.8])                            // header solder
-            gbox(tn_x0 + (tn_len - hdr_len)/2 + 0.5, tn_y0 - 1.6, vz(v) - 0.9,
-                 hdr_len - 1, 1.6, 1.8, up);
+            gbox(ux(hdr_u0) + 0.4, tn_y0 - 1.4, vz(v) - 0.9, hdr_len - 0.8, 1.4, 1.8, up);
     }
 }
 
