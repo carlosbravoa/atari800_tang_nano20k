@@ -23,7 +23,7 @@ GPIO pins).
 | ![right](img/right.png) | ![left](img/left.png) |
 | Right: USB-C + microSD, dual USB-A (keyboard), DB9 | Left: HDMI and the other DB9 |
 | ![cover](img/cover_inside.png) | ![louvre](img/louvre.png) |
-| Cover underside: screw posts, lip bars, upper corner guides | Louvre close-up: ribs wrapping the front corner |
+| Cover underside: screw posts, CH9350 pads, lip bars, upper corner guides | Louvre close-up: ribs wrapping the front corner |
 | ![buttons](img/buttons.png) | |
 | S1/S2 plungers, three lengths | |
 
@@ -38,8 +38,8 @@ stacking up under the lid.
 **2. It is a clamshell split through the connectors.** The parting line runs at
 Z = 15 mm, which is *below the top of every connector that overhangs its board
 edge* and *above the DB9 screw holes*, but below the top of the DB9 apertures. Every port opening is therefore a notch
-that is open at the parting line, so **the boards and the DB9 sockets drop in from above**
-and the cover closes over them.
+that is open at the parting line, so **the boards go in from above** and the cover
+closes over them. (The DB9 sockets go in first, sideways from inside the tray.)
 
 ## What changed in v2
 
@@ -102,7 +102,8 @@ Every Tang position comes from **Sipeed's STEP model** of board rev 3921
 (`dl.sipeed.com`, `TANG/Nano_20K/5_3D_file`), compared with photos of a real board:
 buttons, LEDs, microSD, HDMI, USB-C, header strips and display connector. The
 finished shells were also checked against that model, dropping the board in and
-lowering the cover. The CH9350 and DB9 dimensions are not from a model.
+lowering the cover. The CH9350 and DB9 dimensions are not from a model; the CH9350's
+mounting holes were scaled from photos of the module.
 
 ## Layout
 
@@ -140,24 +141,32 @@ Front to back: **front panel → Tang (upright) → jumper space → CH9350 → 
   header strips (1.3 mm from the USB-C end, 1.9 mm from the HDMI end). At the USB-C
   end S1 and S2 sit too close to the corners for a front rib, so the USB-C
   connector in its opening is the front stop.
-- The **CH9350** sits on four corner ledges between short, loose locating ribs.
-- The **DB9 sockets** drop in and screw to the tray; the cover closes the top of
-  their openings, so nothing has to bridge over them.
+- The **CH9350** sits on four corner ledges. The end away from the USB block tucks
+  under two sloped lips, small ridges on the side ribs squeeze it lightly, and two
+  pads on the cover press on the mounting holes next to the USB block. If your
+  module has parts at those two holes, set `ch_pad_r = 0.01` or cut the pads off.
+- The **DB9 sockets** are mounted upside down (wide side of the D at the bottom),
+  which leaves about 10 mm above them for pins that would otherwise hit the floor.
+  They screw to the tray; the cover closes the top of their openings, so nothing
+  has to bridge over them.
 - The **case screws** clamp a 2 mm seat inside a boss in the tray. The cover's posts
   stop 0.2 mm short of the bosses, so tightening pulls the two shells together.
 
 ### Assembly
 
-1. Wire the two DB9 sockets and screw them into the tray.
+1. Wire the two DB9 sockets. Push each one out through its side wall from inside
+   the tray, wide side down and pins up, and screw it on.
 2. Put the **S2 plunger** in the lower front hole from the inside, flange inwards.
-   Drop in the **Tang** (on edge, components forward, S1 and the LEDs at the top)
-   and the **CH9350**, then rest the **S1 plunger** in the half-hole on top of the
-   front wall.
+   Drop in the **Tang** (on edge, components forward, S1 and the LEDs at the top).
+   Tilt the **CH9350**, push its pin-header end under the two lips, then press the
+   USB end down flat. Rest the **S1 plunger** in the half-hole on top of the front
+   wall.
 3. Plug the Dupont jumpers onto the Tang's headers — they point backwards into
    the open bay, so this is comfortable with the cover off.
-4. Lower the **cover** straight down and fasten **3 × M3 × 10–12 mm
-   self-tapping screws (head up to 6 mm) from underneath** — one in the middle of the case, two in the rear bay —
-   into the posts moulded to the cover. Nothing shows on top.
+4. Lower the **cover** straight down and fasten **5 × M3 × 10–12 mm
+   self-tapping screws (head up to 6 mm) from underneath** — two at the front, one
+   in the middle, two in the rear bay — into the posts moulded to the cover. Start
+   all five loosely, then tighten them. Nothing shows on top.
 
    The middle post lands in the clear band between the jumper bay and the
    CH9350. That band is the only spot in the middle of the case where a post
@@ -214,9 +223,10 @@ openscad -o stl/fitcheck.stl -D 'part="fitcheck"' tang_nano_20k_ch9350_case.scad
 
 `part="assembly"`, `"section"` and `"closed"` are preview-only views.
 
-`part="check_drop"`, `"check_cover"` and `"check_closed"` intersect the case with
-models of the boards, their connectors and headers: while the boards drop in,
-while the cover comes down, and once closed. All three must report an **empty**
+`part="check_drop"`, `"check_tuck"`, `"check_db9"`, `"check_cover"` and
+`"check_closed"` intersect the case with models of the boards, their connectors and
+headers: while the Tang drops in, the CH9350 is tucked in, the DB9 sockets go in and
+the cover comes down, and once closed. All five must report an **empty**
 object; run them after changing any dimension.
 
 ## Credits
