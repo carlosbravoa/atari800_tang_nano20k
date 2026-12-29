@@ -241,6 +241,7 @@ screw_head_h  = 2.6;
 screw_seat    = 2.0;   // solid material the head clamps against
 screw_gap     = 0.2;   // post stops short, so the screw pulls the shells together
 screw_boss_r  = 4.6;
+post_flat     = 2.4;   // bore axis -> flat, on the posts next to the Tang
 screw_bite    = 14.0;  // depth of the pilot bore: any M3 x 10-16 fits, and it
                        // ends below the louvre
 post_r        = 2.9;   // leaves 1.6 mm of meat around the pilot bore, and stays
@@ -682,7 +683,7 @@ module bottom() {
                         for (p = scr_pts) translate([p[0], p[1], floor_th - 0.5])
                             cylinder(h = boss_z - floor_th + 0.5, r = screw_boss_r);
                         // the front pair is cut flat, clear of the Tang's solder
-                        for (y = [[1, tn_y0 - 1.7], [tn_y1 + 1, out_y - 1]])
+                        for (y = [[1, tn_y0 - 2.0], [tn_y1 + 1, out_y - 1]])
                             translate([1, y[0], 0]) cube([out_x - 2, y[1] - y[0], 10]);
                     }
             }
@@ -766,12 +767,19 @@ module cover_guides() {
         corner_guides(inner_z + 0.5 - tn_z1 - top_play, guide_b_h);
 }
 
-// Screw posts reaching down to just above the tray's screw bosses.
+// Screw posts reaching down to just above the tray's screw bosses. The front pair
+// is flat towards the Tang's display connector, the middle one towards the
+// Dupont plugs, whose wires need the room to bend.
 module posts() {
-    if (screw_enable)
+    z = boss_z + screw_gap;
+    if (screw_enable) difference() {
         for (p = scr_pts)
-            translate([p[0], p[1], boss_z + screw_gap])
-                cylinder(h = inner_z - boss_z - screw_gap + 0.6, r = post_r);
+            translate([p[0], p[1], z]) cylinder(h = inner_z - z + 0.6, r = post_r);
+        translate([0, scr_front_y + post_flat, z - 1])
+            cube([out_x, tn_y0 - scr_front_y, inner_z - z + 1]);
+        translate([0, scr_mid_y - post_flat - 5, z - 1])
+            cube([out_x, 5, inner_z - z + 1]);
+    }
 }
 
 // =============================================================================
