@@ -170,7 +170,8 @@ Front to back: **front panel → Tang (upright) → jumper space → CH9350 → 
 
    The middle pair stands in the band between the jumper plugs and the CH9350,
    close to the CH9350, so the wires have about 3 mm to bend. Keep the wires
-   clear of the two posts when you lower the cover. `gap_tj` is 9 mm to make room
+   clear of these two posts, and of the two pads over the CH9350, when you lower
+   the cover. `gap_tj` is 9 mm to make room
    for them.
 
 Keep the pin + Dupont stack under ~18 mm behind the PCB (`jumper_len` is 17 mm).
