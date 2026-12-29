@@ -110,6 +110,14 @@ taken from this tree and used commercially under its own terms, on its own.
     src/sdrc_hs_defines.v, src/sdrc_hs_name.v and the rPLL instantiations are
     Gowin IDE generated; they are subject to Gowin's own IP terms.
 
+  3D-printed case — louvre by wt808, the rest (c) 2026 Carlos Bravo
+    case/*
+    CC-BY-NC-SA-4.0 ONLY: case/ref/louvre_tile.stl is cut from wt808's
+    CC BY-NC-SA enclosure, so the case is an adapted work and the GPL option of
+    LICENSE-PORT does not apply to it. See case/README.md.
+    LICENSES/CC-BY-NC-SA-4.0.txt
+    Upstream: https://www.thingiverse.com/thing:3562690
+
   Everything else — original to this port, (c) 2026 Carlos Bravo
     Dual licensed: CC-BY-NC-SA-4.0 OR GPL-3.0-or-later, at your option.
     See LICENSE-PORT for the grant and the covered-file list.
