@@ -188,10 +188,8 @@ top_th     = 2.0;
 clear      = 0.5;   // fit clearance around the boards, per side
 conn_gap   = 2.2;   // slack between the front wall and the deepest connector
 gap_tj     = 9.0;   // gap between the jumper stack and the CH9350. Wide
-                    // enough to land the middle cover screw in it: that band is
-                    // the only spot in the middle of the case where a post
-                    // touches neither board, neither set of pins, nor the
-                    // Dupont plugs.
+                    // enough for the two front cover screws, which touch neither
+                    // board, neither set of pins, nor the Dupont plugs.
 gap_jd     = 2.0;   // gap between the CH9350 and the DB9 bay
 head_gap   = 3.0;   // clear space above the tallest internal item
 fillet     = 3.0;   // outer vertical corner radius
@@ -232,7 +230,7 @@ lip_t     = 1.2;
 lip_cl    = 0.35;
 
 // Shell screws: M3, driven UP from underneath into posts moulded to the cover,
-// so nothing shows on top. Two at the front, one mid-case, two in the rear bay.
+// so nothing shows on top. Two between the boards, two in the rear bay.
 screw_enable  = true;
 screw_pilot_d = 2.6;
 screw_clear_d = 3.4;
@@ -241,7 +239,7 @@ screw_head_h  = 2.6;
 screw_seat    = 2.0;   // solid material the head clamps against
 screw_gap     = 0.2;   // post stops short, so the screw pulls the shells together
 screw_boss_r  = 4.6;
-post_flat     = 2.4;   // bore axis -> flat, on the posts next to the Tang
+post_flat     = 2.4;   // bore axis -> flat towards the jumper plugs
 screw_bite    = 14.0;  // depth of the pilot bore: any M3 x 10-16 fits, and it
                        // ends below the louvre
 post_r        = 2.9;   // leaves 1.6 mm of meat around the pilot bore, and stays
@@ -340,13 +338,12 @@ function ux(u) = tn_x0 + u;
 function vz(v) = tn_z0 + v;
 function ch_x0() = out_x - wall - ch_cl_usb - ch_len;   // USB stack against +X wall
 
-// The middle cover screw sits in the clear band between the jumper bay and the
-// CH9350, on the case centreline.
-scr_mid_y = jump_y + 4.7;
-// The front pair stands between the front wall and the Tang, in the stretch
-// between the HDMI body and the light path of the LEDs, clear of the display
-// connector behind it.
-scr_front_y = wall_front + 3.2;
+// The front cover screws stand between the Tang and the CH9350, as close to the
+// CH9350 as they can, so the jumper plugs on the Tang have room to bend their
+// wires. In X they stand just inside the CH9350's corner ribs. Nothing stands in
+// front of the Tang: its face is full of parts.
+scr_mid_y = ch_y0 - 3.6;
+scr_mid_x = [16, 48.5];
 
 // Louvre band placement: centred on the case, clear of the S2 button.
 louvre_w  = louvre_tiles * louvre_pitch;
@@ -356,13 +353,12 @@ tn_vc = tn_z0 + tn_wid/2;                      // board's vertical centre
 ch_cy = ch_y0 + ch_wid/2;
 db9_y = (bay_y0 + bay_y1)/2;
 
-// Shell screws: two in front of the Tang, one mid-case, two in the rear bay,
-// clear of the DB9 bodies.
-scr_pts = [[17.2,        scr_front_y],
-           [35.5,        scr_front_y],
-           [out_x/2,     scr_mid_y],
-           [out_x*0.37,  bay_y0 + 6.8],
-           [out_x*0.63,  bay_y0 + 6.8]];
+// Shell screws: two between the boards, two in the rear bay, clear of the DB9
+// bodies.
+scr_pts = [[scr_mid_x[0], scr_mid_y],
+           [scr_mid_x[1], scr_mid_y],
+           [out_x*0.37,   bay_y0 + 6.8],
+           [out_x*0.63,   bay_y0 + 6.8]];
 
 // =============================================================================
 //  HELPERS
@@ -682,8 +678,8 @@ module bottom() {
                     intersection() {
                         for (p = scr_pts) translate([p[0], p[1], floor_th - 0.5])
                             cylinder(h = boss_z - floor_th + 0.5, r = screw_boss_r);
-                        // the front pair is cut flat, clear of the Tang's solder
-                        for (y = [[1, tn_y0 - 2.0], [tn_y1 + 1, out_y - 1]])
+                        // cut flat, clear of the solder under the CH9350
+                        for (y = [[1, ch_y0 + 0.6], [ch_y1 + 0.5, out_y - 1]])
                             translate([1, y[0], 0]) cube([out_x - 2, y[1] - y[0], 10]);
                     }
             }
@@ -767,16 +763,13 @@ module cover_guides() {
         corner_guides(inner_z + 0.5 - tn_z1 - top_play, guide_b_h);
 }
 
-// Screw posts reaching down to just above the tray's screw bosses. The front pair
-// is flat towards the Tang's display connector, the middle one towards the
-// Dupont plugs, whose wires need the room to bend.
+// Screw posts reaching down to just above the tray's screw bosses. The pair next
+// to the Dupont plugs is flat on that side, to give the wires room.
 module posts() {
     z = boss_z + screw_gap;
     if (screw_enable) difference() {
         for (p = scr_pts)
             translate([p[0], p[1], z]) cylinder(h = inner_z - z + 0.6, r = post_r);
-        translate([0, scr_front_y + post_flat, z - 1])
-            cube([out_x, tn_y0 - scr_front_y, inner_z - z + 1]);
         translate([0, scr_mid_y - post_flat - 5, z - 1])
             cube([out_x, 5, inner_z - z + 1]);
     }

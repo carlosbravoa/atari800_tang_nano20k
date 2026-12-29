@@ -163,16 +163,15 @@ Front to back: **front panel → Tang (upright) → jumper space → CH9350 → 
    wall.
 3. Plug the Dupont jumpers onto the Tang's headers — they point backwards into
    the open bay, so this is comfortable with the cover off.
-4. Lower the **cover** straight down and fasten **5 × M3 × 10–12 mm
-   self-tapping screws (head up to 6 mm) from underneath** — two at the front, one
-   in the middle, two in the rear bay — into the posts moulded to the cover. Start
-   all five loosely, then tighten them. Nothing shows on top.
+4. Lower the **cover** straight down and fasten **4 × M3 × 10–12 mm
+   self-tapping screws (head up to 6 mm) from underneath** — two in the
+   middle, two in the rear bay — into the posts moulded to the cover. Start
+   all four loosely, then tighten them. Nothing shows on top.
 
-   The middle post lands in the clear band between the jumper bay and the
-   CH9350. That band is the only spot in the middle of the case where a post
-   touches neither board, neither set of pins, nor the Dupont plugs; `gap_tj` is
-   widened to 9 mm to make room for it, which is where ~5 mm of the case's depth
-   goes.
+   The middle pair stands in the band between the jumper plugs and the CH9350,
+   close to the CH9350, so the wires have about 3 mm to bend. Keep the wires
+   clear of the two posts when you lower the cover. `gap_tj` is 9 mm to make room
+   for them.
 
 Keep the pin + Dupont stack under ~18 mm behind the PCB (`jumper_len` is 17 mm).
 
