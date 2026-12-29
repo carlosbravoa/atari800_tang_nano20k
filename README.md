@@ -102,6 +102,7 @@ Every item above is documented for users in the
 | Keyboard (recommended) | USB keyboard + CH9350 USB-host board or Raspberry Pi Pico → 5V, GND, TX → **pin 53** |
 | DB9 joystick(s) | Standard Atari/Commodore digital sticks, wired to header pins (no DB9 connector on the board) |
 | Dupont jumper wires | To wire the keyboard adapter and joysticks |
+| Case (optional) | [3D-printed case](case/) for the Tang, a CH9350 board and two DB9 sockets |
 
 Wiring, DIP-switch settings, the Pico frame format and LED meanings:
 [manual §2](https://carlosbravoa.github.io/atari800_tang_nano20k/02-hardware.html).
@@ -226,6 +227,7 @@ Left/Right. HDMI audio is the audio output.
 ```
 atari800_tang_nano20k_parallel/
 ├── build.tcl                  # Gowin build script (synthesis + P&R + bitstream)
+├── case/                      # 3D-printed case (OpenSCAD + STL)
 ├── constraints/
 │   └── tang_nano_20k.cst      # Physical pin constraints
 ├── firmware/
@@ -299,6 +301,7 @@ atari800_tang_nano20k_parallel/
 | **Low-latency SDRAM controller** — [sdram-tang-nano-20k](https://github.com/nand2mario/sdram-tang-nano-20k) | nand2mario | Apache 2.0 |
 | **HDMI library** — [hdl-util/hdmi](https://github.com/hdl-util/hdmi) | Sameer Puri | MIT **or** Apache 2.0 |
 | **SD-card reader** (in tree, not built) — [FPGA-SDcard-Reader](https://github.com/WangXuan95/FPGA-SDcard-Reader) | WangXuan95 | GPL-3.0 |
+| **3D-printed case** (`case/`) — louvre from [eclaire Mini enclosure](https://www.thingiverse.com/thing:3562690) | wt808; the rest Carlos Bravo | **CC BY-NC-SA 4.0** only |
 | **This Tang Nano 20K port** — everything else | Carlos Bravo | **CC BY-NC-SA 4.0 _or_ GPL-3.0-or-later**, your choice ([`LICENSE-PORT`](LICENSE-PORT)) |
 
 Our `sdram_nestang.v` is nand2mario's controller with a 32-bit masked-write path and
