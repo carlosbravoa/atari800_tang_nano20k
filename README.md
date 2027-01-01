@@ -136,16 +136,19 @@ firmware.
 
 ### Prerequisites
 
-- [Gowin EDA IDE](https://www.gowinsemi.com/en/support/download_eda/) V1.9.x
+- [Gowin EDA IDE](https://www.gowinsemi.com/en/support/download_eda/) V1.9.x — the Education edition is
+  enough and needs no licence (tried with V1.9.11.03); for the Standard edition, set `LM_LICENSE_FILE`
 - `riscv64-unknown-elf-gcc` (RISC-V toolchain for firmware)
 - `openFPGALoader` (for flashing)
 
 ### Synthesise and generate bitstream
 
 ```bash
-cd atari800_tang_nano20k_parallel
-QT_QPA_PLATFORM=offscreen /path/to/gowin/IDE/bin/gw_sh.sh build.tcl 2>&1 | tee build.log
+cd atari800_tang_nano20k
+make syn GOWIN_HOME=/path/to/gowin
 ```
+
+`GOWIN_HOME` is the directory that has `IDE/` in it; without it, make looks in `~/Documents/gowin`.
 
 Output: `impl/atari800_tn20k/impl/pnr/atari800_tn20k.fs`
 
