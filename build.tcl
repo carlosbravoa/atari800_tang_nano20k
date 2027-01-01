@@ -1,8 +1,9 @@
 # Gowin build script — Atari 800 Tang Nano 20K port
 # Stage 4: USB HID keyboard (nand2mario/usb_hid_host)
 
-# Set license file environment variable for Gowin Place & Route decryption
-set env(LM_LICENSE_FILE) "/home/carlos/Documents/gowin/license/gowin_E_98460A8E46A6.lic"
+# Run it with: make syn GOWIN_HOME=/path/to/gowin
+# Gowin's Education edition needs no licence. For the Standard edition, set LM_LICENSE_FILE
+# in your environment to your licence file.
 
 # Resolve absolute paths before create_project changes the working directory
 set tang_dir [file normalize [file dirname [info script]]]
